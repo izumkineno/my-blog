@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@astrojs/ts-plugin": "^1.10.6",
-    "@biomejs/biome": "2.5.10",
+    "@biomejs/biome": "2.6.11",
     "@rollup/plugin-yaml": "^4.1.2",
     "@sveltia/cms": "0.196.0",
     "@types/hast": "^3.0.4",
