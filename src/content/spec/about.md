@@ -8,8 +8,7 @@
 
 ## 编程语言与技术栈
 
-<img src="https://skillicons.dev/icons?i=rust,py,c,cpp,vue,linux,tauri,qt,sqlite" alt="Rust、Python、C、C++、Vue、Linux、Tauri、Qt 和 SQLite" loading="lazy" />
-
+<img src="https://skillicons.dev/icons?i=rust,py,c,cpp,vue,go,linux,tauri,qt,sqlite" alt="rust,py,c,cpp,vue,go,linux,tauri,qt,sqlite" loading="lazy" />
 
 ## 关注方向
 
