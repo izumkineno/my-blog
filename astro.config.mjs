@@ -23,6 +23,35 @@ import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Map post slug -> lastmod (updated ?? published) for sitemap <lastmod>.
+const lastmodBySlug = new Map();
+{
+	const postsDir = fileURLToPath(new URL("./src/content/posts/", import.meta.url));
+	const parseDate = (text, key) => {
+		const m = text.match(new RegExp(`^${key}:\\s*"?([^"\\n]+)"?`, "m"));
+		if (!m) return undefined;
+		const d = new Date(m[1].trim());
+		return Number.isNaN(d.getTime()) ? undefined : d;
+	};
+	for (const entry of readdirSync(postsDir)) {
+		const full = join(postsDir, entry);
+		const isDir = statSync(full).isDirectory();
+		const file = isDir ? join(full, "index.md") : full;
+		if (!file.endsWith(".md")) continue;
+		let text;
+		try {
+			text = readFileSync(file, "utf-8");
+		} catch {
+			continue;
+		}
+		const d = parseDate(text, "updated") || parseDate(text, "published");
+		if (d) lastmodBySlug.set(isDir ? entry : entry.replace(/\.md$/, ""), d);
+	}
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -100,7 +129,14 @@ export default defineConfig({
 			}
 		}),
         svelte(),
-		sitemap(),
+		sitemap({
+			serialize(item) {
+				const m = item.url.match(/\/posts\/([^/]+)\/?$/);
+				const d = m && lastmodBySlug.get(m[1]);
+				if (d) item.lastmod = d;
+				return item;
+			},
+		}),
 	],
 	markdown: {
 		remarkPlugins: [

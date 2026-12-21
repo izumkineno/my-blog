@@ -38,3 +38,37 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5
+
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Submit sitemap URLs to IndexNow
+        run: |
+          python3 - <<'PY'
+          import glob, json, time, urllib.request
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          key = Path(sorted(glob.glob("public/*.txt"))[0]).read_text().strip()
+          NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          base = "https://izumkineno.github.io/my-blog"
+          idx = ET.fromstring(urllib.request.urlopen(f"{base}/sitemap-index.xml").read())
+          urls = []
+          for loc in idx.iter(NS + "loc"):
+              data = ET.fromstring(urllib.request.urlopen(loc.text).read())
+              urls += [e.text for e in data.iter(NS + "loc") if "/posts/" in e.text]
+          body = json.dumps({"host": "izumkineno.github.io", "key": key, "keyLocation": f"{base}/{key}.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body, headers={"Content-Type": "application/json; charset=utf-8"})
+          for attempt in range(3):
+              try:
+                  print("submitted", len(urls), "urls ->", urllib.request.urlopen(req).status)
+                  break
+              except Exception as e:
+                  print("attempt", attempt + 1, "failed:", e)
+                  if attempt == 2: raise
+                  time.sleep(20)
+          PY
