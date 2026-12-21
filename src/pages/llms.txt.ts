@@ -5,8 +5,7 @@ import { siteConfig } from "@/config";
 
 export const GET: APIRoute = async () => {
 	const posts = await getSortedPosts();
-	const abs = (path: string) =>
-		new URL(url(path), import.meta.env.SITE).href;
+	const abs = (path: string) => new URL(url(path), import.meta.env.SITE).href;
 
 	const lines: string[] = [
 		`# ${siteConfig.title}`,
