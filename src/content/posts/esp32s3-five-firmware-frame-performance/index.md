@@ -155,3 +155,11 @@ mirui-core 的 surface 有两条共用同一 QSPI 写尾的 flush 路：shadow �
 优化投入分布声明在前：本文不是同等投入的框架横评。mirui core/app 两形态参考上游官方方案并在其上做了逐页粒度优化（先跟进 0.63 官方基线、沿用官方组件形态，本地增量做象限拆分、紧 blit 与边距填充、flush 直推选路、派生信号去绑定税）；Slint、eg、LVGL 三栈基本没有做应用层优化，只有统一 pacing 与 IRAM 放置试错——Slint fast 档是纯代码放置且 `window` 输入分发因预算故意排除，eg 的 IRAM 分档实测零收益、footer 跳过等重绘粒度优化未做，LVGL 只修三处失效粒度缺陷使四页可用、未做帧率调优。换言之，表里是「优化后的 mirui」对「移植加放置试错后的三栈」；三栈若补做同等粒度优化，名次未必如此（此句为范围声明，非实测结论）。
 
 未解项按杠杆排序：单固件全页最优（同一二进制里 shadow 与直推不能运行时混切，第六节）；大块长写屏 / DMA 传输（64 B 分块是三页共同地板，retained 已有同步 DMA 仅小矩形无收益、大图约 −1 ms 量级，未做终版归因）；eg 的 footer/静态文本跳过（第三节不变式指明的最大单项）；COMPLEX 分带 poke 与 RING 轨路径缓存（第五节残余项）。后续优化的顺序仍是：先量失效区与每帧写量，再谈代码放置。
+
+## 十、配套代码仓库
+
+本文全部固件代码、四页测试页实现与仓内实测文档（`docs/*-benchmark.md`、`docs/*-iram-tiers.md`、五固件四页对比图）已同步到 GitHub 公开快照仓库 [izumkineno/esp32s3-five-ui-comparison](https://github.com/izumkineno/esp32s3-five-ui-comparison)，可直接 clone 后按仓内 README 的逐 target 命令构建上板（mirui 目标需同级放一份 mirui checkout，路径只在根 `Cargo.toml` 一处命名）。
+
+::github{repo="izumkineno/esp32s3-five-ui-comparison"}
+
+补记一条本文之后的增量：LVGL 已随后补测 IRAM 三档（同 eg/Slint 的 rwtext hook 移植，C 符号直配 `.text.<func>` 分节），BAR 设备 period 1.892 → 1.645 ms（−13.0%，收益全在 render 806 → 621 µs，flush 同步 SPI 不变）、IMAGE −12.7%、COMPLEX −8.5%、RING ±0.0%（arc 路径计算-bound）。该增量目前在 wsesp32-rs 开发树（`docs/lvgl-iram-tiers.md`），尚未同步到上述快照仓库，仓库 README 已注明。
